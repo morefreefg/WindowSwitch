@@ -349,16 +349,14 @@ private nonisolated final class DockMouseWorker: @unchecked Sendable {
     private func plan(at point: CGPoint) -> DockPlan? {
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(160))
         let snapshot = lock.withLock { (applications, displays) }
-        guard let display = snapshot.1.first(where: { $0.frame.contains(point) }) else { return nil }
-        // One AX hit test replaces a serial walk over every Dock icon.
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.02)
+        guard let display = snapshot.1.first(where: { $0.frame.contains(point) }),
+              let dock = snapshot.0.first(where: { $0.bundleID == "com.apple.dock" }) else { return nil }
+        // Ask the Dock itself: a system-wide hit test landing on our own window runs in-process on this thread.
+        let root = AXUIElementCreateApplication(dock.pid)
+        AXUIElementSetMessagingTimeout(root, 0.02)
         var hit: AXUIElement?
-        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &hit) == .success,
+        guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success,
               var item = hit else { return nil }
-        var dockPID: Int32 = 0
-        AXUIElementGetPid(item, &dockPID)
-        guard snapshot.0.contains(where: { $0.pid == dockPID && $0.bundleID == "com.apple.dock" }) else { return nil }
         for _ in 0..<4 {
             guard ContinuousClock.now < deadline else { return nil }
             AXUIElementSetMessagingTimeout(item, 0.02)
@@ -372,10 +370,30 @@ private nonisolated final class DockMouseWorker: @unchecked Sendable {
               let url = DockAX.value(item, kAXURLAttribute) as? URL,
               let application = snapshot.0.first(where: {
                   $0.path == url.standardizedFileURL.resolvingSymlinksInPath().path
-              }) else { return nil }
+              }), Self.dockReceivesClick(at: point, dockPID: dock.pid),
+              ContinuousClock.now < deadline else { return nil }
         let displays = snapshot.1.map(\.frame)
         return DockPlan(application: application, display: display.frame, visible: display.visible,
                         displays: displays, windowID: nil, script: Self.scripts[application.bundleID])
+    }
+    /// The Dock's own answer ignores windows stacked above its icons, such as menus.
+    private static func dockReceivesClick(at point: CGPoint, dockPID: Int32) -> Bool {
+        let own = ProcessInfo.processInfo.processIdentifier
+        guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]],
+              !rows.contains(where: { row in
+                  guard row[kCGWindowOwnerPID as String] as? Int32 == own,
+                        let bounds = row[kCGWindowBounds as String] as? [String: Any],
+                        let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
+                  return frame.contains(point)
+              }) else { return false }
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.02)
+        var top: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &top) == .success,
+              let top else { return false }
+        var pid: Int32 = 0
+        AXUIElementGetPid(top, &pid)
+        return pid == dockPID
     }
     private static func replay(_ events: [CGEvent], refreshTimestamp: Bool = false) {
         let now = DispatchTime.now().uptimeNanoseconds
