@@ -245,8 +245,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if !permissionsReady && !setupPrompted { showSetup() }
             return
         }
-        if preferences.runInBackground, SMAppService.mainApp.status == .notRegistered {
-            do { try SMAppService.mainApp.register() } catch { loginItemError = error.localizedDescription }
+        if preferences.runInBackground {
+            do { try SMAppService.mainApp.applyLoginItem(wanted: true); loginItemError = "" }
+            catch { loginItemError = error.localizedDescription }
         }
         setupPrompted = false
         updates.start()
@@ -406,6 +407,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if let json = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
                let text = String(data: json, encoding: .utf8) { print(text) }
             NSApp.terminate(nil)
+        }
+    }
+}
+
+extension SMAppService {
+    func applyLoginItem(wanted: Bool) throws {
+        let state: LoginItemState = switch status {
+        case .enabled: .enabled
+        case .requiresApproval: .requiresApproval
+        case .notFound: .notFound
+        case .notRegistered: .notRegistered
+        @unknown default: .notRegistered
+        }
+        switch LoginItemPolicy.action(wanted: wanted, state: state) {
+        case .register: try register()
+        case .unregister: try unregister()
+        case .none: break
         }
     }
 }

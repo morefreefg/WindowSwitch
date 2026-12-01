@@ -46,8 +46,7 @@ struct PreferencesView: View {
         }
         .onChange(of: preferences.runInBackground) { _, enabled in
             do {
-                if enabled, SMAppService.mainApp.status == .notRegistered { try SMAppService.mainApp.register() }
-                else if !enabled, SMAppService.mainApp.status != .notRegistered { try SMAppService.mainApp.unregister() }
+                try SMAppService.mainApp.applyLoginItem(wanted: enabled)
                 loginError = ""
             } catch { loginError = error.localizedDescription }
         }
