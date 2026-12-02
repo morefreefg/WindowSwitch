@@ -53,6 +53,7 @@
 		C4C0EE518B5E66293A1A2671 /* KarabinerProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66131FDE9D284B6D659F6B20 /* KarabinerProfileTests.swift */; };
 		C52019E9BE1F4A709F68B166 /* QuickSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3464DED05218EB40548AB26 /* QuickSwitchTests.swift */; };
 		C52280F4B9DB36909DB5D1DC /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85C7B4E6B3EDC12C3D26961 /* LibraryPanel.swift */; };
+		C8F3EF184F39445EAEF9DB71 /* MultiWindowAppsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21360C26B96F99B6EAFCB2C3 /* MultiWindowAppsSheet.swift */; };
 		C9D350BDD73614DBB5C93241 /* SwitchDiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99601978C6A186402A3EB43B /* SwitchDiagnosticLog.swift */; };
 		CB6C9F63F2A9C60EDD1E32C8 /* test_package_retention.py in Resources */ = {isa = PBXBuildFile; fileRef = 000142F09B81ECCD662998EA /* test_package_retention.py */; };
 		CB8C56FCC076C46C5621CE4C /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68FCDC22FCAF1A3E10074B5B /* Preferences.swift */; };
@@ -129,6 +130,7 @@
 		18F626109B4DFF69261170D7 /* KarabinerRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KarabinerRule.swift; sourceTree = "<group>"; };
 		1C2551C7267A33F8722501C5 /* SwitcherLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitcherLayout.swift; sourceTree = "<group>"; };
 		1F14FBA4B0241FE137D357E2 /* Selection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selection.swift; sourceTree = "<group>"; };
+		21360C26B96F99B6EAFCB2C3 /* MultiWindowAppsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiWindowAppsSheet.swift; sourceTree = "<group>"; };
 		227D99F5A9122B8BB39B18C6 /* NativeSpaceBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NativeSpaceBridge.h; sourceTree = "<group>"; };
 		2507C2129375E8EDC43BDECE /* WindowSwitchCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = WindowSwitchCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		26A9CD246A4C460616808DCB /* BackgroundWorkPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWorkPolicy.swift; sourceTree = "<group>"; };
@@ -326,6 +328,7 @@
 				C0416192D369AD3DF7F05CAC /* HotkeyMonitor.swift */,
 				3B1CF292F8A6DBC87A456459 /* KarabinerInput.swift */,
 				C85C7B4E6B3EDC12C3D26961 /* LibraryPanel.swift */,
+				21360C26B96F99B6EAFCB2C3 /* MultiWindowAppsSheet.swift */,
 				494B4A38A2E45993976BA676 /* NativeAppSwitcherObserver.swift */,
 				59E9442167B361AE534B9DF4 /* NativeCaptureBridge.h */,
 				6E1077337714F63B3276C86F /* NativeCaptureBridge.m */,
@@ -495,6 +498,7 @@
 				2E5F3A1C043FCC3E4AEA4273 /* HotkeyMonitor.swift in Sources */,
 				F46A8ABC569D22E0100AAE8E /* KarabinerInput.swift in Sources */,
 				C52280F4B9DB36909DB5D1DC /* LibraryPanel.swift in Sources */,
+				C8F3EF184F39445EAEF9DB71 /* MultiWindowAppsSheet.swift in Sources */,
 				DB9993F6A6997F6F7575B3AF /* NativeAppSwitcherObserver.swift in Sources */,
 				1323F7CB6C0DBA16605341A7 /* NativeCaptureBridge.m in Sources */,
 				14613C31BCA67997EDF8BF7A /* NativeSpaceBridge.m in Sources */,
@@ -631,7 +635,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -797,7 +801,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

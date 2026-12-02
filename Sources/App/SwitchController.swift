@@ -111,7 +111,9 @@ private func describe(_ windows: [WindowItem]) -> String {
     }
     private func gridCapacity(_ items: [WindowItem]) -> [WindowItem] { Array(items.prefix(switcherLayout.capacity)) }
     private func listItems(_ windows: [WindowItem]) -> [WindowItem] {
-        gridCapacity(preferences.oneWindowPerApp && mode == .windows ? WindowGrouping.onePerApplication(windows) : windows)
+        gridCapacity(preferences.oneWindowPerApp && mode == .windows
+            ? WindowGrouping.onePerApplication(windows, multiWindowBundleIDs: preferences.multiWindowBundleIDs)
+            : windows)
     }
 
     var displayedSelection: SwitchSelection { mode == .applications ? applicationWindows : selection }
@@ -784,7 +786,9 @@ private func describe(_ windows: [WindowItem]) -> String {
                 let windows = prepared.windows
                 clearClosedPreviews(await service.knownClosedWindowIDs())
                 let candidatesOnScreen = QuickSwitchPolicy.candidates(windows, screen: screen, screens: screens)
-                let local = preferences.oneWindowPerApp ? WindowGrouping.onePerApplication(candidatesOnScreen) : candidatesOnScreen
+                let local = preferences.oneWindowPerApp
+                    ? WindowGrouping.onePerApplication(candidatesOnScreen, multiWindowBundleIDs: preferences.multiWindowBundleIDs)
+                    : candidatesOnScreen
                 lastQuickEvidence = ["candidateIDs": local.compactMap(\.windowID).map(String.init).joined(separator: ",")]
                 lastQuickEvidence["preparedSnapshotReused"] = "\(reusedPreparation)"
                 lastQuickEvidence["tabReleaseWaitMS"] = "\(releaseWaitMS)"
@@ -797,7 +801,9 @@ private func describe(_ windows: [WindowItem]) -> String {
                                                                   focusOnOtherDisplay: focusOnOtherDisplay)
                 var scope = "pointer-display"
                 if candidates.isEmpty {
-                    let visible = preferences.oneWindowPerApp ? WindowGrouping.onePerApplication(windows) : windows
+                    let visible = preferences.oneWindowPerApp
+                        ? WindowGrouping.onePerApplication(windows, multiWindowBundleIDs: preferences.multiWindowBundleIDs)
+                        : windows
                     candidates = QuickSwitchPolicy.fallbackTargets(visible, focusedWindowID: focused, focusedPID: focusedPID)
                     scope = "any-display"
                 }

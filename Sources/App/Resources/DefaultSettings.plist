@@ -62,6 +62,10 @@
 	<false/>
 	<key>includePalettes</key>
 	<false/>
+	<key>multiWindowApps</key>
+	<array>
+		<string>com.google.Chrome</string>
+	</array>
 	<key>nativeAppEnhancement</key>
 	<true/>
 	<key>oneWindowPerApp</key>

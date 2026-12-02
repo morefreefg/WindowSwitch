@@ -825,10 +825,15 @@ private final class FixtureVerificationRun {
 
     private func verifyOneWindowPerApp(_ controller: SwitchController, primary: WindowItem, other: WindowItem, screen: NSScreen) async {
         let grouped = controller.preferences.oneWindowPerApp, rules = controller.preferences.windowRules
-        defer { controller.cancel(); controller.preferences.oneWindowPerApp = grouped; controller.preferences.windowRules = rules }
+        let multiWindowApps = controller.preferences.multiWindowApps
+        defer {
+            controller.cancel(); controller.preferences.oneWindowPerApp = grouped
+            controller.preferences.windowRules = rules; controller.preferences.multiWindowApps = multiWindowApps
+        }
         guard let third = (await discover(primary.pid)).first(where: { $0.title == "WSFixture_C" }) else { return }
         controller.preferences.windowRules = [WindowRule(bundleID: bundleID, titlePattern: "WSFixture_B")]
         controller.preferences.oneWindowPerApp = true
+        controller.preferences.multiWindowApps = []
         _ = await controller.service.perform(.focus, on: primary)
         _ = await wait { self.focusedWindowID(pid: primary.pid) == primary.windowID }
         _ = await controller.service.perform(.focus, on: third)
@@ -839,6 +844,13 @@ private final class FixtureVerificationRun {
         record("one-window-per-app-keeps-most-recent", ids == [third.id] ? "passed" : "failed",
                evidence: ["actual": ids.joined(separator: ","), "expected": third.id])
         controller.cancel()
+        controller.preferences.multiWindowApps = [bundleID]
+        controller.begin(modifier: .maskAlternate, pointerScreen: screen)
+        _ = await wait { controller.panelIsVisible && !controller.loading }
+        let multiIDs = Set(controller.displayedWindows.map(\.id))
+        record("multi-window-app-keeps-all-windows-while-grouped", multiIDs == Set([primary.id, third.id]) ? "passed" : "failed")
+        controller.cancel()
+        controller.preferences.multiWindowApps = []
         controller.begin(modifier: .maskAlternate, pointerScreen: screen)
         if let release = CGEvent(source: nil) { release.flags = []; _ = controller.handle(type: .flagsChanged, event: release) }
         await controller.waitForQuickSwitch()
@@ -883,9 +895,14 @@ private final class FixtureVerificationRun {
 
     private func verifyGroupedDisplays(_ controller: SwitchController, primary: WindowItem, other: WindowItem, screen: NSScreen) async {
         let rules = controller.preferences.windowRules, grouped = controller.preferences.oneWindowPerApp
+        let multiWindowApps = controller.preferences.multiWindowApps
         controller.preferences.oneWindowPerApp = true
+        controller.preferences.multiWindowApps = []
         controller.preferences.windowRules = [WindowRule(bundleID: bundleID, titlePattern: "WSFixture_C")]
-        defer { controller.preferences.windowRules = rules; controller.preferences.oneWindowPerApp = grouped }
+        defer {
+            controller.preferences.windowRules = rules; controller.preferences.oneWindowPerApp = grouped
+            controller.preferences.multiWindowApps = multiWindowApps
+        }
         func tap(_ display: NSScreen, expecting target: WindowItem) async -> Bool {
             for edge in ["leftDown", "tab", "tabUp", "leftUp"] { controller.directShortcut(edge, pointerScreen: display) }
             let id = await controller.quickFocusWork?.value

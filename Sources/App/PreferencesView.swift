@@ -12,6 +12,7 @@ struct PreferencesView: View {
     var preview: () -> Void
     let permissionGuide: PermissionGuideController
     @State private var permissionsPresented = false
+    @State private var multiWindowAppsPresented = false
     @State private var loginError = ""
     private let labelWidth: CGFloat = 150
 
@@ -43,6 +44,9 @@ struct PreferencesView: View {
         .background(.regularMaterial)
         .sheet(isPresented: $permissionsPresented) {
             PermissionsSheet(guide: permissionGuide, status: preferences.runtimeStatus)
+        }
+        .sheet(isPresented: $multiWindowAppsPresented) {
+            MultiWindowAppsSheet(preferences: preferences)
         }
         .onChange(of: preferences.runInBackground) { _, enabled in
             do {
@@ -105,8 +109,13 @@ struct PreferencesView: View {
             Divider().padding(.vertical, 4)
             Toggle("Include windows from other spaces", isOn: $preferences.allSpaces)
             Toggle("Include windows from other screens", isOn: $preferences.allScreens)
-            Toggle("Show only the most recent window per app", isOn: $preferences.oneWindowPerApp)
-                .help("Applies to the window switcher and quick tap. The current app's window shortcut still shows all its windows.")
+            HStack(spacing: 8) {
+                Toggle("Show only the most recent window per app", isOn: $preferences.oneWindowPerApp)
+                    .help("Applies to the window switcher and quick tap. The current app's window shortcut still shows all its windows.")
+                Button(multiWindowButtonTitle) { multiWindowAppsPresented = true }
+                    .disabled(!preferences.oneWindowPerApp)
+                Spacer(minLength: 0)
+            }
             Toggle("Use shift to cycle backwards", isOn: $preferences.reverseWithShift)
             Toggle("Dock clicks focus windows on the current screen only", isOn: $preferences.dockFocusEnabled)
             Spacer(minLength: 0)
@@ -284,6 +293,11 @@ struct PreferencesView: View {
             Button("Restore Defaults") { preferences.restoreDefaults(); updates.restoreDefaults() }
             Text("PermissionFlow · Sparkle · Open source licenses").font(.caption).foregroundStyle(.secondary)
         }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var multiWindowButtonTitle: String {
+        let count = preferences.multiWindowBundleIDs.count
+        return count > 0 ? "Multi-Window Apps (\(count))…" : "Multi-Window Apps…"
     }
 
     private func modifier(_ binding: Binding<ShortcutModifier>) -> some View {

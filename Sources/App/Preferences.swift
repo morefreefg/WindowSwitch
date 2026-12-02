@@ -49,6 +49,8 @@ nonisolated enum ShortcutModifier: String, CaseIterable, Codable, Identifiable {
     var allSpaces: Bool { didSet { save() } }
     var allScreens: Bool { didSet { save() } }
     var oneWindowPerApp: Bool { didSet { save() } }
+    var multiWindowApps: [String] { didSet { save() } }
+    var multiWindowBundleIDs: Set<String> { Set(WindowGrouping.normalizedBundleIDs(multiWindowApps)) }
     var includePalettes: Bool { didSet { save() } }
     var thumbnailSize: Double { didSet { save() } }
     var showPreviews: Bool { didSet { save() } }
@@ -104,6 +106,9 @@ nonisolated enum ShortcutModifier: String, CaseIterable, Codable, Identifiable {
         includeHidden = defaults.bool(forKey: "includeHidden")
         allSpaces = defaults.bool(forKey: "allSpaces"); allScreens = defaults.bool(forKey: "allScreens")
         oneWindowPerApp = defaults.bool(forKey: "oneWindowPerApp")
+        multiWindowApps = WindowGrouping.normalizedBundleIDs(
+            defaults.stringArray(forKey: "multiWindowApps") ?? WindowGrouping.defaultMultiWindowBundleIDs
+        )
         includePalettes = defaults.bool(forKey: "includePalettes")
         thumbnailSize = defaults.double(forKey: "thumbnailSize")
         showPreviews = defaults.bool(forKey: "showPreviews")
@@ -147,6 +152,7 @@ nonisolated enum ShortcutModifier: String, CaseIterable, Codable, Identifiable {
         defaults.set(includeMinimized, forKey: "includeMinimized"); defaults.set(includeHidden, forKey: "includeHidden")
         defaults.set(allSpaces, forKey: "allSpaces"); defaults.set(allScreens, forKey: "allScreens")
         defaults.set(oneWindowPerApp, forKey: "oneWindowPerApp")
+        defaults.set(WindowGrouping.normalizedBundleIDs(multiWindowApps), forKey: "multiWindowApps")
         defaults.set(includePalettes, forKey: "includePalettes"); defaults.set(thumbnailSize, forKey: "thumbnailSize")
         defaults.set(showPreviews, forKey: "showPreviews"); defaults.set(showDelay, forKey: "showDelay")
         defaults.set(quickSwitchOnMouseScreen, forKey: "quickSwitchOnMouseScreen")
@@ -179,8 +185,25 @@ nonisolated enum ShortcutModifier: String, CaseIterable, Codable, Identifiable {
             \.excludedApplications, \.screenChoice, \.theme]
         for key in strings { self[keyPath: key] = fresh[keyPath: key] }
         windowModifier = fresh.windowModifier; currentModifier = fresh.currentModifier
-        applicationModifier = fresh.applicationModifier; windowRules = fresh.windowRules; previewQuality = fresh.previewQuality
+        applicationModifier = fresh.applicationModifier; windowRules = fresh.windowRules
+        multiWindowApps = fresh.multiWindowApps; previewQuality = fresh.previewQuality
         restoringDefaults = false; save()
+    }
+
+    func isMultiWindowApp(_ bundleID: String) -> Bool {
+        multiWindowBundleIDs.contains(bundleID)
+    }
+
+    func setMultiWindowApp(_ bundleID: String, enabled: Bool) {
+        let trimmed = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var updated = WindowGrouping.normalizedBundleIDs(multiWindowApps)
+        if enabled {
+            if !updated.contains(trimmed) { updated.append(trimmed) }
+        } else {
+            updated.removeAll { $0 == trimmed }
+        }
+        if updated != multiWindowApps { multiWindowApps = updated }
     }
 
     func query(mode: SwitchMode, currentPID: Int32?, screen: NSScreen?) -> WindowQuery {

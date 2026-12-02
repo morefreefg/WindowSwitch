@@ -10,7 +10,7 @@ A native macOS window switcher with fast quick taps, static window previews, and
 ## Features
 
 - Quick tap the configured shortcut to toggle between the two most recent eligible apps/windows on the screen under the mouse. Hold to show the full list.
-- One recent window per app by default. Disable this in General to list every window; the current-app shortcut always keeps all of that app's windows.
+- One recent window per app by default, with a configurable Multi-Window Apps list (Google Chrome enabled by default) whose windows all stay visible in the recent list and quick tap. Disable grouping in General to list every window; the current-app shortcut always keeps all of that app's windows.
 - Shared recent-window ordering for quick switching, the full list, and Dock focus, including focus changes outside WindowSwitch.
 - Filter by display, Space, hidden/minimized state, application, and window title.
 - High quality previews use the display's pixel scale. Static caches are reused; previews do not run as live video streams.
@@ -78,7 +78,7 @@ Some window focus, Space, and drawing operations depend on private macOS interfa
 
 ## 中文说明
 
-原生 macOS 窗口切换工具。短按切换鼠标所在屏幕最近两个候选项，长按显示列表；默认每个应用只显示最近窗口。General 可切回全部窗口。High 按屏幕像素生成缩略图；后台预加载默认开启，间隔 30 秒，开启后仅在空闲且低负载时低优先级执行。Dock 点击只聚焦当前屏幕窗口，不修改系统 Dock 偏好。
+原生 macOS 窗口切换工具。短按切换鼠标所在屏幕最近两个候选项，长按显示列表；默认每个应用只显示最近窗口，同时支持在 General 中配置可多窗口显示的应用列表（默认开启 Google Chrome），也可关闭合并以显示全部窗口。High 按屏幕像素生成缩略图；后台预加载默认开启，间隔 30 秒，开启后仅在空闲且低负载时低优先级执行。Dock 点击只聚焦当前屏幕窗口，不修改系统 Dock 偏好。
 
 首次使用请在设置中完成辅助功能和屏幕录制授权；已授权的项目不会重复请求。应用不录制音频，通过 GitHub 自动检查更新，不包含统计上报。
 
