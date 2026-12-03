@@ -160,35 +160,39 @@ struct MultiWindowAppsSheet: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator, lineWidth: 0.75))
                 } else {
                     List(filteredApps) { app in
-                        Toggle(isOn: binding(for: app.bundleID)) {
-                            HStack(spacing: 8) {
-                                Image(nsImage: icon(for: app))
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .frame(width: 20, height: 20)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    HStack(spacing: 6) {
-                                        Text(app.name).lineLimit(1)
-                                        if app.isRunning {
-                                            Text("Running")
-                                                .font(.system(size: 10))
-                                                .foregroundStyle(.secondary)
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 1)
-                                                .background(.quaternary, in: Capsule())
-                                        }
+                        let isSelected = binding(for: app.bundleID)
+                        // The checkbox sits in the row's HStack rather than wrapping the label, so it is
+                        // centered against the two-line text and icon instead of the first text baseline.
+                        HStack(alignment: .center, spacing: 8) {
+                            Toggle(app.name, isOn: isSelected)
+                                .toggleStyle(.checkbox)
+                                .labelsHidden()
+                            Image(nsImage: icon(for: app))
+                                .resizable()
+                                .interpolation(.high)
+                                .frame(width: 20, height: 20)
+                            VStack(alignment: .leading, spacing: 1) {
+                                HStack(alignment: .center, spacing: 6) {
+                                    Text(app.name).lineLimit(1)
+                                    if app.isRunning {
+                                        Text("Running")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(.secondary)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(.quaternary, in: Capsule())
                                     }
-                                    Text(app.bundleID)
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
                                 }
-                                Spacer(minLength: 0)
+                                Text(app.bundleID)
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                            Spacer(minLength: 0)
                         }
-                        .toggleStyle(.checkbox)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { isSelected.wrappedValue.toggle() }
                     }
                     .listStyle(.bordered(alternatesRowBackgrounds: true))
                 }
