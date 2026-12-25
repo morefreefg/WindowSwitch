@@ -787,6 +787,15 @@ actor WindowService {
     /// Read back both identities, and retry only while the original window still owns focus.
     func focusSwitcherTarget(_ item: WindowItem, quick: Bool, originPID: Int32? = nil,
                              originID: UInt32? = nil) async -> (accepted: Bool, evidence: [String: String]) {
+        if usesNativeOrcaActivation(item) {
+            let accepted = await verifyFocus(of: item, originPID: originPID, originID: originID,
+                                             nativeSingleWindow: true) { service, _ in
+                let requested = await Self.applicationAction(.focus, pid: item.pid, bundleID: item.bundleID)
+                service.lastFocusEvidence = ["activationStage": "orca-native-single-window",
+                                             "activationAccepted": String(requested)]
+            }
+            return (accepted, lastFocusEvidence)
+        }
         guard let targetID = item.windowID, item.documentURL == nil,
               !item.id.hasPrefix("app:") || singleWindowFocus else {
             let accepted = await perform(.focus, on: item)
@@ -805,7 +814,30 @@ actor WindowService {
         return (accepted, lastFocusEvidence)
     }
 
+    // Orca's visible Electron window can be missing from AX during activation. Keep exact
+    // window targeting for multiple windows, including windows cached off-Space or minimized.
+    func singleVisibleOrcaWindow(pid: Int32, bundleID: String) -> (id: UInt32, frame: CGRect)? {
+        guard bundleID == "com.morefreefg.orca-x" else { return nil }
+        // Electron can register offscreen title-bar surfaces and small utility windows at layer zero.
+        let windows = Self.compositorWindows().filter {
+            $0.pid == pid && $0.layer == 0 && $0.frame.width >= 120 && $0.frame.height >= 120
+        }
+        guard windows.count == 1, let window = windows.first, window.onScreen,
+              closedWindowIDs[window.id] != pid else { return nil }
+        guard !(inventory[pid] ?? [:]).values.contains(where: {
+            $0.subrole == kAXStandardWindowSubrole && $0.windowID != window.id
+        }) else { return nil }
+        return (window.id, window.frame)
+    }
+
+    private func usesNativeOrcaActivation(_ item: WindowItem) -> Bool {
+        guard item.documentURL == nil, item.isOnScreen, !item.isHidden, !item.isMinimized,
+              let id = item.windowID else { return false }
+        return singleVisibleOrcaWindow(pid: item.pid, bundleID: item.bundleID)?.id == id
+    }
+
     func verifyFocus(of item: WindowItem, originPID: Int32?, originID: UInt32?,
+                     nativeSingleWindow: Bool = false,
                      attemptFocus: @Sendable (isolated WindowService, Int) async -> Void) async -> Bool {
         guard let targetID = item.windowID else { return false }
         let origin: (pid: Int32?, id: UInt32?)
@@ -837,6 +869,19 @@ actor WindowService {
             SwitchDiagnosticLog.shared.record("focusRead", ["attempt": String(attempts), "phase": phase,
                 "targetPID": String(item.pid), "targetID": String(targetID), "frontPID": String(pid ?? 0), "focusedID": String(id ?? 0)])
         }
+        let attemptLimit = nativeSingleWindow ? 1 : 2
+        func readFocus() -> (pid: Int32?, id: UInt32?, axMS: Double) {
+            let observed = foregroundIdentity()
+            guard nativeSingleWindow, observed.pid == item.pid, observed.id == nil,
+                  usesNativeOrcaActivation(item) else { return observed }
+            let windows = Self.compositorWindows()
+            guard let target = windows.first(where: { $0.pid == item.pid && $0.id == targetID }) else { return observed }
+            let center = CGPoint(x: target.frame.midX, y: target.frame.midY)
+            guard windows.first(where: { $0.onScreen && $0.layer == 0 && $0.frame.contains(center) })?.id == targetID,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == item.pid else { return observed }
+            lastFocusEvidence["focusReadback"] = "frontmost-compositor-window"
+            return (item.pid, targetID, observed.axMS)
+        }
         defer {
             verifyingFocus -= 1
             if !confirmed && maintenance != nil { focusDidChange() }
@@ -850,7 +895,7 @@ actor WindowService {
             lastFocusEvidence["focusAttempts"] = String(attempts)
             lastFocusEvidence["focusConfirmed"] = String(confirmed)
         }
-        for attempt in 1...2 {
+        for attempt in 1...attemptLimit {
             guard !Task.isCancelled else { outcome = "cancelled"; return false }
             guard !isWindowMissing(item) else { outcome = "closed"; return false }
             attempts = attempt
@@ -864,7 +909,7 @@ actor WindowService {
                 nativeTimes[key, default: 0] += Double(lastFocusEvidence[key] ?? "") ?? 0
             }
             var readStart = CACurrentMediaTime()
-            var observed = foregroundIdentity()
+            var observed = readFocus()
             readMS += (CACurrentMediaTime() - readStart) * 1000
             readAXMS += observed.axMS
             recordObservation(observed.pid, observed.id, phase: "immediate")
@@ -879,7 +924,7 @@ actor WindowService {
                 do { try await Task.sleep(for: .milliseconds(delay)) } catch { outcome = "cancelled"; return false }
                 settleMS += (CACurrentMediaTime() - settleStart) * 1000
                 readStart = CACurrentMediaTime()
-                observed = foregroundIdentity()
+                observed = readFocus()
                 readMS += (CACurrentMediaTime() - readStart) * 1000
                 readAXMS += observed.axMS
                 recordObservation(observed.pid, observed.id, phase: "after-\(delay)ms")
@@ -899,7 +944,7 @@ actor WindowService {
             // A transient third window also suppresses a retry if focus subsequently returns to the origin.
             guard !sawUnrelatedWindow, permitsRetry(pid: observed.pid, id: observed.id) else { outcome = "differentWindow"; return false }
             guard userInput() == input else { outcome = "interveningInput"; return false }
-            guard attempt == 1 else { outcome = "retryExhausted"; return false }
+            guard attempt < attemptLimit else { outcome = "retryExhausted"; return false }
             guard start.duration(to: .now) < .seconds(2.5) else { outcome = "deadline"; return false }
         }
         return false

@@ -413,6 +413,13 @@ private actor DockFocusExecutor {
     func execute(_ plan: DockPlan) async -> Bool {
         let instances = await Self.currentInstances(plan.application)
         guard !instances.isEmpty, !Task.isCancelled else { return false }
+        // With one Orca window on the clicked display, let the Dock replay the
+        // original click before any AX discovery or window-focus retries.
+        if instances.count == 1, let app = instances.first, !app.hidden,
+           let window = await service.singleVisibleOrcaWindow(pid: app.pid, bundleID: app.bundleID),
+           DockWindow(id: window.id, frame: window.frame).belongs(to: plan.display, among: plan.displays) {
+            return false
+        }
         var query = WindowQuery()
         query.ownPID = ProcessInfo.processInfo.processIdentifier
         query.allowedPIDs = Set(instances.map(\.pid))
